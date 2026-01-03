@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Сундуки Minecraft с мухами и звуками (SVG)</title>
+    <style>
+      body {
+        margin: 0;
+        height: 100vh;
+        background: linear-gradient(
+          to bottom,
+          #8b4513 0%,
+          #a0522d 50%,
+          #654321 100%
+        );
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        font-family: "Courier New", monospace;
+        overflow: hidden;
+      }
+
+      .game-container {
+        display: grid;
+        grid-template-columns: repeat(3, 220px);
+        grid-gap: 40px;
+        padding: 40px;
+        background: rgba(139, 69, 19, 0.3);
+        border-radius: 20px;
+        box-shadow: inset 0 20px 40px rgba(0, 0, 0, 0.5);
+      }
+
+      .chest {
+        width: 220px;
+        height: 220px;
+        cursor: pointer;
+        position: relative;
+        filter: drop-shadow(0 10px 20px rgba(0, 0, 0, 0.6));
+        transition: transform 0.4s ease, filter 0.3s;
+      }
+
+      .chest:hover {
+        transform: translateY(-15px) rotateX(10deg);
+        filter: drop-shadow(0 20px 40px rgba(255, 215, 0, 0.3));
+      }
+
+      .chest.open {
+        transform: rotateX(-20deg) !important;
+      }
+
+      .chest svg {
+        width: 100%;
+        height: 100%;
+        display: block;
+      }
+
+      .overlay {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        pointer-events: none;
+        overflow: hidden;
+      }
+
+      /* Анимация мух */
+      @keyframes flyOut {
+        0% {
+          transform: translate(0, 0) scale(1) rotate(0deg);
+          opacity: 1;
+        }
+        30% {
+          transform: translate(var(--dx-half), var(--dy-half)) scale(1.2)
+            rotate(180deg);
+        }
+        100% {
+          transform: translate(var(--dx), var(--dy)) scale(0.2) rotate(720deg);
+          opacity: 0;
+        }
+      }
+
+      .fly {
+        position: absolute;
+        top: 45%;
+        left: 50%;
+        animation: flyOut 2.5s ease-out forwards;
+        filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.8));
+      }
+
+      /* Анимация монет */
+      @keyframes coinFly {
+        0% {
+          transform: translate(0, 0) scale(1) rotateX(0deg) rotateY(0deg);
+          opacity: 1;
+        }
+        50% {
+          transform: translate(var(--dx-half), var(--dy-half)) scale(1.3)
+            rotateX(360deg) rotateY(180deg);
+          opacity: 1;
+        }
+        100% {
+          transform: translate(var(--dx), var(--dy)) scale(0.3) rotateX(720deg)
+            rotateY(720deg);
+          opacity: 0;
+        }
+      }
+
+      .coin {
+        position: absolute;
+        top: 35%;
+        left: 50%;
+        animation: coinFly 2.2s ease-out forwards;
+        filter: drop-shadow(0 4px 12px rgba(255, 215, 0, 0.8));
+      }
+
+      /* Горки золота внутри сундука */
+      .gold-piles {
+        position: absolute;
+        bottom: 25px;
+        left: 50%;
+        transform: translateX(-50%);
+        pointer-events: none;
+        width: 180px;
+        height: 60px;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="game-container" id="container"></div>
+
+    <script>
+      const container = document.getElementById("container");
+      const totalChests = 9;
+      const prizeIndex = Math.floor(Math.random() * totalChests);
+      console.log(prizeIndex);
+
+      // Звуки (сгенерированные программно)
+      function playChestOpen() {
+        const audioContext = new (window.AudioContext ||
+          window.webkitAudioContext)();
+        const oscillator = audioContext.createOscillator();
+        const gainNode = audioContext.createGain();
+
+        oscillator.connect(gainNode);
+        gainNode.connect(audioContext.destination);
+
+        oscillator.frequency.setValueAtTime(200, audioContext.currentTime);
+        oscillator.frequency.exponentialRampToValueAtTime(
+          100,
+          audioContext.currentTime + 0.3
+        );
+
+        gainNode.gain.setValueAtTime(0.3, audioContext.currentTime);
+        gainNode.gain.exponentialRampToValueAtTime(
+          0.01,
+          audioContext.currentTime + 0.3
+        );
+
+        oscillator.start(audioContext.currentTime);
+        oscillator.stop(audioContext.currentTime + 0.3);
+      }
+
+      function playFliesBuzz() {
+        const audioContext = new (window.AudioContext ||
+          window.webkitAudioContext)();
+        const oscillator = audioContext.createOscillator();
+        const gainNode = audioContext.createGain();
+
+        oscillator.type = "sawtooth";
+        oscillator.connect(gainNode);
+        gainNode.connect(audioContext.destination);
+
+        oscillator.frequency.setValueAtTime(800, audioContext.currentTime);
+        oscillator.frequency.linearRampToValueAtTime(
+          400,
+          audioContext.currentTime + 1
+        );
+
+        gainNode.gain.setValueAtTime(0.1, audioContext.currentTime);
+        gainNode.gain.exponentialRampToValueAtTime(
+          0.01,
+          audioContext.currentTime + 1.5
+        );
+
+        oscillator.start(audioContext.currentTime);
+        oscillator.stop(audioContext.currentTime + 1.5);
+      }
+
+      function playCoinsJingle() {
+        const audioContext = new (window.AudioContext ||
+          window.webkitAudioContext)();
+        for (let i = 0; i < 8; i++) {
+          setTimeout(() => {
+            const osc = audioContext.createOscillator();
+            const gain = audioContext.createGain();
+            osc.connect(gain);
+            gain.connect(audioContext.destination);
+
+            osc.frequency.value = 800 + Math.random() * 400;
+            gain.gain.setValueAtTime(0.15, audioContext.currentTime);
+            gain.gain.exponentialRampToValueAtTime(
+              0.01,
+              audioContext.currentTime + 0.2
+            );
+
+            osc.start(audioContext.currentTime);
+            osc.stop(audioContext.currentTime + 0.2);
+          }, i * 50);
+        }
+      }
+
+      // SVG закрытого сундука
+      const closedChestSVG = `
+            <svg viewBox="0 0 120 120">
+                <rect x="12" y="40" width="96" height="60" rx="6" fill="#4A2C0B" stroke="#2A1A05" stroke-width="3"/>
+                <rect x="15" y="42" width="90" height="16" rx="3" fill="#5A3C1B" stroke="#3A2A15" stroke-width="2"/>
+                <rect x="15" y="58" width="90" height="38" rx="3" fill="#3A2510" stroke="#2A1A05" stroke-width="2"/>
+                <rect x="12" y="96" width="96" height="4" rx="2" fill="#2A1A05" stroke="#1A1205" stroke-width="2"/>
+                
+                <path d="M10 35 Q15 25 30 25 Q60 22 90 25 Q105 25 110 35 L110 40 Q105 45 90 43 Q60 40 30 43 Q15 45 10 40 Z" 
+                      fill="#6A4C2B" stroke="#5A3C1B" stroke-width="3" stroke-linejoin="round"/>
+                <path d="M12 38 Q18 33 28 33 Q58 30 92 33 Q102 33 108 38" 
+                      fill="none" stroke="#8A5C2B" stroke-width="2" stroke-linecap="round"/>
+                
+                <rect x="20" y="50" width="80" height="8" rx="3" fill="#666" stroke="#444" stroke-width="1.5"/>
+                <rect x="20" y="70" width="80" height="8" rx="3" fill="#666" stroke="#444" stroke-width="1.5"/>
+                <rect x="20" y="88" width="80" height="6" rx="2" fill="#555" stroke="#333" stroke-width="1"/>
+                
+                <circle cx="60" cy="65" r="6" fill="#444" stroke="#222" stroke-width="2"/>
+                <rect x="57" y="68" width="6" height="8" rx="2" fill="#333"/>
+                <circle cx="60" cy="67" r="1.5" fill="#FFCC00"/>
+                
+                <g fill="none" stroke="#2A1A05" stroke-width="0.8" stroke-linecap="round">
+                    <line x1="20" y1="48" x2="100" y2="48"/>
+                    <line x1="20" y1="62" x2="100" y2="62"/>
+                    <line x1="20" y1="78" x2="100" y2="78"/>
+                    <line x1="20" y1="92" x2="100" y2="92"/>
+                </g>
+                <g fill="none" stroke="#4A2C0B" stroke-width="1.2" stroke-linecap="round">
+                    <line x1="25" y1="32" x2="95" y2="32"/>
+                    <line x1="25" y1="38" x2="95" y2="38"/>
+                </g>
+            </svg>
+        `;
+
+      // SVG открытого сундука
+      const openChestSVG = `
+            <svg viewBox="0 0 120 120">
+                <rect x="12" y="40" width="96" height="60" rx="6" fill="#4A2C0B" stroke="#2A1A05" stroke-width="3"/>
+                <rect x="15" y="42" width="90" height="16" rx="3" fill="#5A3C1B" stroke="#3A2A15" stroke-width="2"/>
+                <rect x="15" y="58" width="90" height="38" rx="3" fill="#3A2510" stroke="#2A1A05" stroke-width="2"/>
+                <rect x="12" y="96" width="96" height="4" rx="2" fill="#2A1A05" stroke="#1A1205" stroke-width="2"/>
+                
+                <g transform="rotate(-18 60 25)">
+                    <path d="M8 28 L18 18 Q25 12 35 12 Q55 10 85 12 Q95 12 105 18 L115 28 L115 38 Q108 45 95 42 Q65 38 35 42 Q22 45 15 38 Z" 
+                          fill="#6A4C2B" stroke="#5A3C1B" stroke-width="3" stroke-linejoin="round"/>
+                </g>
+                
+                <rect x="20" y="50" width="80" height="8" rx="3" fill="#666" stroke="#444" stroke-width="1.5"/>
+                <rect x="20" y="70" width="80" height="8" rx="3" fill="#666" stroke="#444" stroke-width="1.5"/>
+                <rect x="20" y="88" width="80" height="6" rx="2" fill="#555" stroke="#333" stroke-width="1"/>
+                
+                <circle cx="60" cy="65" r="6" fill="#444" stroke="#222" stroke-width="2"/>
+                <rect x="57" y="68" width="6" height="8" rx="2" fill="#333"/>
+                <circle cx="60" cy="67" r="1.5" fill="#FFCC00"/>
+                
+                <g fill="none" stroke="#2A1A05" stroke-width="0.8" stroke-linecap="round">
+                    <line x1="20" y1="48" x2="100" y2="48"/>
+                    <line x1="20" y1="62" x2="100" y2="62"/>
+                    <line x1="20" y1="78" x2="100" y2="78"/>
+                    <line x1="20" y1="92" x2="100" y2="92"/>
+                </g>
+            </svg>
+        `;
+
+      // SVG мухи
+      const flySVG = `
+            <svg viewBox="0 0 30 25" width="32" height="28">
+                <!-- Тело мухи -->
+                <ellipse cx="15" cy="12" rx="8" ry="5" fill="#333" stroke="#222" stroke-width="1.5"/>
+                <!-- Голова -->
+                <circle cx="22" cy="10" r="3" fill="#444" stroke="#222" stroke-width="1"/>
+                <!-- Крылья -->
+                <ellipse cx="10" cy="8" rx="6" ry="3" fill="#666" fill-opacity="0.7" stroke="#555" stroke-width="0.8"/>
+                <ellipse cx="10" cy="16" rx="6" ry="3" fill="#666" fill-opacity="0.7" stroke="#555" stroke-width="0.8"/>
+                <!-- Хоботок -->
+                <path d="M22 12 Q25 14 24 17 Q23 19 20 18" fill="none" stroke="#444" stroke-width="1.5" stroke-linecap="round"/>
+                <!-- Глаза -->
+                <circle cx="23" cy="9" r="0.8" fill="white"/>
+                <circle cx="23" cy="9" r="0.4" fill="#000"/>
+                <!-- Ножки -->
+                <path d="M8 10 Q5 12 8 14" fill="none" stroke="#333" stroke-width="2" stroke-linecap="round"/>
+                <path d="M12 15 Q9 17 12 19" fill="none" stroke="#333" stroke-width="2" stroke-linecap="round"/>
+                <path d="M22 15 Q25 17 22 19" fill="none" stroke="#444" stroke-width="1.5" stroke-linecap="round"/>
+            </svg>
+        `;
+
+      // SVG треугольной монеты
+      const coinSVG = `
+            <svg viewBox="0 0 30 30" width="34" height="30">
+                <polygon points="5,25 15,5 25,25" fill="#FFD700" stroke="#DAA520" stroke-width="1.8" stroke-linejoin="round"/>
+                <polygon points="9,22 15,8 21,22" fill="#FFEA00" stroke="#DAA520" stroke-width="1.2"/>
+                <circle cx="15" cy="14" r="2.5" fill="rgba(255,255,255,0.7)"/>
+                <circle cx="15" cy="14" r="0.8" fill="#FFD700"/>
+            </svg>
+        `;
+
+      // SVG двух гор золота ВНУТРИ сундука
+      const goldPilesSVG = `
+            <svg viewBox="0 0 180 70" width="180" height="70">
+                <!-- Левая горка -->
+                <g transform="translate(20,0)">
+                    <!-- Нижний слой -->
+                    <polygon points="5,55 30,25 55,55" fill="#FFD700" stroke="#DAA520" stroke-width="2"/>
+                    <polygon points="12,50 30,20 48,50" fill="#FFEA00" stroke="#DAA520" stroke-width="1.5"/>
+                    <!-- Средний слой -->
+                    <polygon points="15,40 30,15 45,40" fill="#FFD700" stroke="#DAA520" stroke-width="1.5"/>
+                    <!-- Верхний слой -->
+                    <polygon points="20,28 30,8 40,28" fill="#FFEA00" stroke="#DAA520" stroke-width="1.2"/>
+                    <!-- Блеск -->
+                    <polygon points="25,12 28,9 31,14" fill="white" opacity="0.6"/>
+                </g>
+                <!-- Правая горка -->
+                <g transform="translate(110,0)">
+                    <!-- Нижний слой -->
+                    <polygon points="5,55 30,25 55,55" fill="#FFD700" stroke="#DAA520" stroke-width="2"/>
+                    <polygon points="12,50 30,20 48,50" fill="#FFEA00" stroke="#DAA520" stroke-width="1.5"/>
+                    <!-- Средний слой -->
+                    <polygon points="15,40 30,15 45,40" fill="#FFD700" stroke="#DAA520" stroke-width="1.5"/>
+                    <!-- Верхний слой -->
+                    <polygon points="20,28 30,8 40,28" fill="#FFEA00" stroke="#DAA520" stroke-width="1.2"/>
+                    <!-- Блеск -->
+                    <polygon points="25,12 28,9 31,14" fill="white" opacity="0.6"/>
+                </g>
+            </svg>
+        `;
+
+      for (let i = 0; i < totalChests; i++) {
+        const chest = document.createElement("div");
+        chest.classList.add("chest");
+        chest.dataset.index = i;
+
+        const svgContainer = document.createElement("div");
+        svgContainer.style.position = "absolute";
+        svgContainer.style.top = "0";
+        svgContainer.style.left = "0";
+        svgContainer.innerHTML = closedChestSVG;
+        chest.appendChild(svgContainer);
+
+        const overlay = document.createElement("div");
+        overlay.classList.add("overlay");
+        chest.appendChild(overlay);
+
+        chest.addEventListener("click", () => {
+          if (chest.classList.contains("open")) return;
+
+          playChestOpen(); // Звук открытия сундука
+          chest.classList.add("open");
+          svgContainer.innerHTML = openChestSVG;
+
+          if (i === prizeIndex) {
+            playCoinsJingle(); // Звук монет
+
+            // Монеты вылетают
+            for (let j = 0; j < 35; j++) {
+              const coin = document.createElement("div");
+              coin.classList.add("coin");
+              coin.style.animationDelay = `${j * 0.04}s`;
+
+              const triangleCoin = document.createElementNS(
+                "http://www.w3.org/2000/svg",
+                "svg"
+              );
+              triangleCoin.innerHTML = coinSVG;
+              coin.appendChild(triangleCoin);
+
+              coin.style.setProperty(
+                "--dx-half",
+                `${Math.random() * 80 - 40}px`
+              );
+              coin.style.setProperty(
+                "--dy-half",
+                `${Math.random() * -40 - 10}px`
+              );
+              coin.style.setProperty("--dx", `${Math.random() * 350 - 175}px`);
+              coin.style.setProperty("--dy", `${Math.random() * -350 - 120}px`);
+              overlay.appendChild(coin);
+
+              setTimeout(() => overlay.removeChild(coin), 2800);
+            }
+
+            // Две горки золота ВНУТРИ сундука
+            const goldPiles = document.createElement("div");
+            goldPiles.classList.add("gold-piles");
+            const goldSvg = document.createElementNS(
+              "http://www.w3.org/2000/svg",
+              "svg"
+            );
+            goldSvg.innerHTML = goldPilesSVG;
+            goldPiles.appendChild(goldSvg);
+            overlay.appendChild(goldPiles);
+          } else {
+            playFliesBuzz(); // Звук жужжания мух
+
+            // Мухи вылетают (нарисованные SVG!)
+            for (let j = 0; j < 18; j++) {
+              const fly = document.createElement("div");
+              fly.classList.add("fly");
+              fly.style.animationDelay = `${j * 0.07}s`;
+
+              const flySvg = document.createElementNS(
+                "http://www.w3.org/2000/svg",
+                "svg"
+              );
+              flySvg.innerHTML = flySVG;
+              fly.appendChild(flySvg);
+
+              fly.style.setProperty(
+                "--dx-half",
+                `${Math.random() * 60 - 30}px`
+              );
+              fly.style.setProperty(
+                "--dy-half",
+                `${Math.random() * -30 - 5}px`
+              );
+              fly.style.setProperty("--dx", `${Math.random() * 350 - 175}px`);
+              fly.style.setProperty("--dy", `${Math.random() * -350 - 80}px`);
+              overlay.appendChild(fly);
+
+              setTimeout(() => overlay.removeChild(fly), 3000);
+            }
+          }
+        });
+
+        container.appendChild(chest);
+      }
+    </script>
+  </body>
+</html>
